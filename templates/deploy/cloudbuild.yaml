@@ -1,0 +1,21 @@
+steps:
+  - name: gcr.io/cloud-builders/docker
+    args: ["build", "-t", "${_IMAGE}:$BUILD_ID", "."]
+  - name: gcr.io/cloud-builders/docker
+    args: ["push", "${_IMAGE}:$BUILD_ID"]
+  - name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    entrypoint: bash
+    env: ["ENABLED=${_DEPLOY}", "REGION=${_REGION}", "SERVICE=${_SERVICE}", "IMAGE=${_IMAGE}:$BUILD_ID"]
+    args:
+      - -ceu
+      - |
+        if [ "$$ENABLED" = true ]; then
+          gcloud run deploy "$$SERVICE" --region "$$REGION" --image "$$IMAGE" --quiet
+        fi
+substitutions:
+  _DEPLOY: "false"
+  _SERVICE: web
+  _REGION: us-central1
+  _IMAGE: us-central1-docker.pkg.dev/${PROJECT_ID}/apps/web
+options:
+  dynamicSubstitutions: true

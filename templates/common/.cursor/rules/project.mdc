@@ -1,0 +1,6 @@
+---
+description: Shared development and review rules
+alwaysApply: true
+---
+
+Read AGENTS.md at the project root. Follow scoped guidance in .agents/skills for the work you are doing. Preserve local package conventions and run the checks listed in the current manifest.

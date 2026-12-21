@@ -1,0 +1,13 @@
+name: Feature request
+description: Propose an improvement
+body:
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Who needs this and what should they be able to do?
+    validations:
+      required: true
+  - type: textarea
+    id: criteria
+    attributes:
+      label: Acceptance criteria

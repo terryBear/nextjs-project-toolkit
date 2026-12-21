@@ -1,0 +1,17 @@
+{
+  "name": "nextjs-project-toolkit",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22.23.5"
+  },
+  "bin": {
+    "setup-project": "bin/setup-project.mjs"
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "test:matrix": "node tests/matrix.mjs",
+    "install:agents": "node bin/setup-project.mjs install"
+  }
+}

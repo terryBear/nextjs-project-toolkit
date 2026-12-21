@@ -1,0 +1,4 @@
+pnpm exec lint-staged --max-arg-length=7000 || exit $?
+if command -v code-review-graph >/dev/null 2>&1; then
+  code-review-graph update --repo "$(git rev-parse --show-toplevel)" || echo 'Graph refresh failed. Check code-review-graph status.' >&2
+fi

@@ -1,0 +1,11 @@
+**/node_modules
+**/.next
+**/.turbo
+**/.env*
+**/.npmrc
+.git
+**/.code-review-graph
+**/.evidence
+**/test-results
+**/playwright-report
+**/coverage

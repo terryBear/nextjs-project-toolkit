@@ -1,0 +1,27 @@
+@import "tailwindcss";
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-primary: var(--foreground);
+  --color-primary-foreground: var(--background);
+  --color-ring: var(--foreground);
+  --radius-md: 0.5rem;
+}
+:root {
+  --background: #fafaf9;
+  --foreground: #182d2c;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #142220;
+    --foreground: #f4f7f4;
+  }
+}
+body {
+  background: var(--background);
+  color: var(--foreground);
+}
+:focus-visible {
+  outline: 3px solid var(--foreground);
+  outline-offset: 4px;
+}

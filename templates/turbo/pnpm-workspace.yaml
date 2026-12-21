@@ -1,0 +1,8 @@
+packages:
+  - apps/*
+  - packages/*
+allowBuilds:
+  sharp: true
+  esbuild: true
+  supabase: true
+  "@parcel/watcher": false

@@ -1,0 +1,7 @@
+---
+description: Accessible interfaces
+globs: "**/*.{tsx,jsx,css}"
+alwaysApply: false
+---
+
+Read .agents/skills/ui-ux-accessibility/SKILL.md when changing UI. Verify focus, accessible names, responsive states and the applicable Playwright journeys.

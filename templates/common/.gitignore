@@ -1,0 +1,16 @@
+node_modules/
+.next/
+.turbo/
+dist/
+coverage/
+test-results/
+playwright-report/
+.code-review-graph/
+.env*
+!.env.example
+*.tsbuildinfo
+next-env.d.ts
+.evidence/
+supabase/.temp/
+supabase/.branches/
+.DS_Store
