@@ -2,6 +2,8 @@
 
 Run `setup-project` in the directory that should own the app. The same command serves an agent or a terminal. A preview leaves the directory untouched. For a new app choose the layout and database, check the proposed root and files, then run the exact command printed at the end. It includes a hash to reject a stale preview.
 
+See the [ChatGPT and Codex plugin guide](plugin/README.md) for downloadable starters, installed skills and plugin updates.
+
 ## Quick start
 
 ```sh

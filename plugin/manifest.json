@@ -1,0 +1,28 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "nextjs-project-toolkit",
+  "version": "1.0.0",
+  "description": "Create a Next.js starter, audit an existing app, or review changes from the first test through release.",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Next.js Project Toolkit",
+        "shortDescription": "Set up and review Next.js apps",
+        "longDescription": "Generate a standalone Next.js app or Turborepo with local packages. Choose PostgreSQL, Supabase, MongoDB or no database. Review existing projects, preserve their tools and prepare tests, browser evidence, CI and release notes.",
+        "category": "Developer Tools",
+        "capabilities": [],
+        "defaultPrompt": [
+          "Create a new Next.js project. Ask me about the layout and database, then preview the starter before generating it.",
+          "Audit my Next.js project and show me what to add while keeping my existing tools.",
+          "Review this diff for regressions, accessibility and security. Draft a PR description and release entry using the evidence I provide."
+        ],
+        "logo": "./assets/icon.svg",
+        "composerIcon": "./assets/icon.svg",
+        "logoDark": "./assets/icon-dark.svg",
+        "composerIconDark": "./assets/icon-dark.svg",
+        "brandColor": "#006B61",
+        "brandColorDark": "#66EAC1"
+      }
+    }
+  }
+}
