@@ -118,7 +118,13 @@ export function layout(name, turbo) {
     extends: "@repo/typescript-config/base.json",
     include: ["src"],
   };
-  out["packages/ui/eslint.config.mjs"] = eslintFile;
+  out["packages/ui/eslint.config.mjs"] = `import { resolve } from "node:path";
+import config from "@repo/eslint-config";
+
+const rootDir = resolve(import.meta.dirname, "../../apps/web");
+const uiConfig = [...config, { settings: { next: { rootDir } } }];
+export default uiConfig;
+`;
   out["packages/ui/src/components/button.tsx"] = app[
     "src/components/ui/button.tsx"
   ].replace("@/lib/utils", "../lib/utils");

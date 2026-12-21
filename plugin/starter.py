@@ -17,6 +17,8 @@ def project(name, layout, db, deploy):
     data = json.loads((RESOURCES / "projects.json").read_text(encoding="utf-8"))
     profile = data["profiles"][f"{layout}/{db}/{deploy}"]
     files = {path: data["contents"][index] for path, index in profile.items()}
+    lock = RESOURCES / "locks" / f"{layout}-{db}.yaml"
+    files["pnpm-lock.yaml"] = lock.read_text(encoding="utf-8")
     state = json.loads(files[".project-toolkit.json"])
     original = state["name"]
     files["package.json"] = files["package.json"].replace(

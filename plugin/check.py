@@ -1,4 +1,4 @@
-"""Exercise the ZIP exactly as a skill consumer would. No installs or network."""
+"""Compare downloads with CLI output and check each lockfile without running package scripts."""
 from itertools import product
 from pathlib import Path
 from subprocess import check_output, run
@@ -27,6 +27,7 @@ def check(tmp):
     for extra in (["--output", blocked], ["--name", "../other", "--output", tmp / "unsafe.zip"]):
         assert run([*exporter, *args, *extra], capture_output=True).returncode != 0
     assert blocked.read_bytes() == b"existing contents" and not (tmp / "unsafe.zip").exists()
+    locks = {}
     count = 0
     for layout, db, deploy in product(
         ["next", "turbo"], ["none", "postgres", "mongo", "supabase"],
@@ -45,16 +46,24 @@ def check(tmp):
             if path.is_file() and ".git" not in path.relative_to(folder).parts
         }
         with ZipFile(out) as project:
-            assert set(project.namelist()) == set(expected), name
+            lock_path = name + "/pnpm-lock.yaml"
+            assert lock_path in project.namelist(), f"Missing Docker and CI lockfile in {name}"
+            lock = project.read(lock_path)
+            assert locks.setdefault((layout, db), lock) == lock, name
+            assert set(project.namelist()) == set(expected) | {lock_path}, name
             for path, content in expected.items():
                 assert project.read(path) == content, path
             assert project.getinfo(name + "/.husky/pre-commit").external_attr >> 16 == 0o100755
             if deploy == "none":
                 project.extractall(tmp / "download")
-                result = check_output(["node", portable, "audit"], cwd=tmp / "download" / name)
+                checkout = tmp / "download" / name
+                check_output(["pnpm", "install", "--frozen-lockfile", "--ignore-scripts",
+                              "--lockfile-only", "--offline"], cwd=checkout)
+                result = check_output(["node", portable, "audit"], cwd=checkout)
                 assert b"No changes" in result, name
         count += 1
-    print(f"{count} exported starters match the local CLI byte for byte. All eight default audits are clean.")
+    assert len(locks) == 8
+    print(f"{count} starters match the CLI plus a frozen lockfile. All eight default audits are clean.")
 
 
 if __name__ == "__main__":

@@ -1,8 +1,23 @@
 # Local verification
 
+## ChatGPT download in 1.0.2
+
+The private plugin generated `cedar-ready.zip` in a new ChatGPT conversation using Turborepo, Supabase, local shadcn UI and Docker. The downloaded ZIP contained 106 files. Their contents and permissions matched the packaged exporter. This download's SHA-256 was `7551a5e4c2a6d3f5eb1ea8e34dc7979be16d43db87207228260ac65e5babc2d2`.
+
+The original 1.0.0 export omitted the lockfile required for a frozen Docker build. Supplying only a lockfile exposed a second problem with the minimum release age of the Supabase dependencies. The exporter now includes a checked lockfile and the template pins a compatible client without relaxing pnpm policy. ESLint in the shared UI package now resolves routes from `apps/web`. A deliberately invalid internal link triggered the Next.js rule during a separate stdin check.
+
+- A fresh Docker build from the ZIP served the app on loopback port 8080 as the unprivileged `node` user. The build context had no local installation or environment file.
+- A second extraction passed frozen installation with Node 24.22.3 and pnpm 12.29.0, types, lint, formatting, Jest, production build and all four desktop and phone Playwright tests. The development and production servers returned HTTP 200. Chromium verified the shared button's styling, focus and keyboard activation in mobile light and desktop dark layouts.
+- With local Supabase running, migrations passed and running the seed twice produced one example row. The app's database client returned no private rows for an anonymous caller. Under the authenticated database role, only the owner could read the seeded row. The isolated database test passed separately. The sample page itself uses no database query.
+- All 18 toolkit tests, the Turborepo/Supabase matrix case, 40 starter comparisons and eight offline frozen lockfile checks passed. Gitleaks found no secrets in the extracted plugin.
+
+See the [example commands](../plugin/README.md#run-the-turborepo-example). The checks used local services and synthetic data. Docker briefly held port 55322 during one earlier run. The same configuration worked once the port was available.
+
+## Original 1.0.0 matrix
+
 Toolkit 1.0.0 was exercised on macOS with local Git repositories, isolated application directories and Docker. The reference projects were audited read-only. No GitHub pull request, tag, registry publication, cloud service or hosted deployment was created.
 
-## Results
+### Results
 
 | Check | Observed result |
 | --- | --- |
@@ -20,7 +35,7 @@ Toolkit 1.0.0 was exercised on macOS with local Git repositories, isolated appli
 
 The full matrix ran from a clean export. After the local Supabase configuration and command changes, the six database fixtures received the update and passed another isolated database run. Both deployment fixtures and the six updated database fixtures reported no pending changes. The real Supabase startup test used the standalone fixture.
 
-## Limits and follow-up
+### Limits and follow-up
 
 - Gitleaks found no secrets in the generated standalone sample or toolkit. A disposable staged environment file was rejected. A dependency audit of the standalone sample reported four moderate transitive advisories in Jest's `glob` and `minimatch` dependency paths. There were no high or critical findings in that run. The scan fails for high or critical results. Review upstream Jest updates before changing major transitive versions.
 - A pnpm 12 fixture lacking lifecycle policy stopped on unapproved builds. Its install succeeded after intentionally allowing esbuild and disabling the optional watcher build in the fixture. Existing projects keep their own dependency policies. Review the specific dependencies on your branch before authorizing scripts.

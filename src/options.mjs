@@ -7,7 +7,7 @@ export function database(out, patch, db, turbo, name) {
       ? { mongoose: "9.13.6" }
       : db === "postgres"
         ? { "drizzle-orm": "0.45.4", pg: "8.23.1" }
-        : { "@supabase/supabase-js": "2.121.0", pg: "8.23.1" };
+        : { "@supabase/supabase-js": "2.120.1", pg: "8.23.1" };
   if (db === "supabase") {
     patch.devDependencies.supabase = "3.7.0";
     templates["config.toml"] = templates["config.toml"].replace(
@@ -19,6 +19,7 @@ export function database(out, patch, db, turbo, name) {
   if (turbo) {
     out[dir + "/package.json"] = {
       name: "@repo/db",
+      type: "module",
       private: true,
       version: "0.1.0",
       exports: "./index.ts",

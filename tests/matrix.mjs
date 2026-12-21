@@ -30,6 +30,8 @@ for (const layout of ["next", "turbo"])
           timeout: 300000,
           encoding: "utf8",
         });
+        if (args[0] === "lint" && log.includes("Pages directory cannot be found"))
+          throw new Error(log);
         writeFileSync(
           join(root, label + "-" + args.at(-1).replaceAll("/", "-") + ".log"),
           log,

@@ -22,7 +22,7 @@ Use this skill's `scripts/starter.py` with Python 3.9+ in a file-enabled session
 python3 "$SCRIPT" --name my-app --layout next --db none --deploy none --output "$OUT"
 ```
 
-Check the result with the ZIP reader. Link the created archive. Explain how to extract, enter its folder, initialize Git if needed, run `pnpm install`, `pnpm exec playwright install chromium`, `pnpm verify` and `pnpm dev`. Use Node 24 and the pinned pnpm version. Database choices include local instructions in docs/database.md. This is a source download. State which checks were actually run. Never claim dependency installation, a running service or a deployment just from generation.
+Check the ZIP integrity and confirm that pnpm-lock.yaml and the selected deployment files are present. Link the created archive. Explain how to extract, enter its folder, initialize Git if needed, run `pnpm install --frozen-lockfile`, `pnpm exec playwright install chromium`, `pnpm verify` and `pnpm dev`. Use Node 24 and the pinned pnpm version. Database choices include local instructions in docs/database.md. For Supabase, start Docker and run `pnpm db:up`, `pnpm db:migrate` and `pnpm db:seed` from the root. Use `pnpm exec supabase status` privately to set SUPABASE_URL and SUPABASE_ANON_KEY in the app’s ignored .env.local (`apps/web/.env.local` for Turbo). Never print or share credentials. When Docker is selected, include `docker build -t my-app .` and `docker run --rm -p 127.0.0.1:8080:3000 my-app` with the chosen app name. This is a source download. State which checks were actually run. Never claim dependency installation, a running service or a deployment just from generation.
 
 ## Local workspace with terminal access
 

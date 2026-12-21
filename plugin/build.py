@@ -3,6 +3,7 @@ import json
 from pathlib import Path
 import re
 from subprocess import check_output
+from tempfile import TemporaryDirectory
 import xml.etree.ElementTree as ET
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 
@@ -40,6 +41,34 @@ def read_sources():
     return sources
 
 
+def lockfiles(catalog):
+    """Resolve once per layout and database so exported projects install frozen."""
+    for key, profile in catalog["profiles"].items():
+        layout, db, deploy = key.split("/")
+        if deploy != "none":
+            continue
+        with TemporaryDirectory(prefix="starter-lock-") as directory:
+            root = Path(directory)
+            for filename, index in profile.items():
+                if filename != "pnpm-workspace.yaml" and Path(filename).name != "package.json":
+                    continue
+                target = root / filename
+                if not target.resolve().is_relative_to(root.resolve()):
+                    raise ValueError(filename)
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_text(catalog["contents"][index], encoding="utf-8")
+            workspace = root / "pnpm-workspace.yaml"
+            before = workspace.read_bytes()
+            check_output(["pnpm", "install", "--lockfile-only", "--ignore-scripts",
+                          "--no-frozen-lockfile"], cwd=root)
+            if workspace.read_bytes() != before:
+                raise ValueError(f"pnpm changed workspace policy for {layout}/{db}. Review dependency pins.")
+            lock = (root / "pnpm-lock.yaml").read_bytes()
+            if re.search(rb"(?:tarball:|(?:specifier|version): ['\"]?(?:https?://|file:)|/Users/|_authToken)", lock):
+                raise ValueError("Unexpected registry or local dependency in lockfile")
+            yield SETUP + f"references/locks/{layout}-{db}.yaml", lock
+
+
 def build():
     sources = read_sources()
     files = {"plugin.json": (HERE / "manifest.json").read_bytes()}
@@ -52,6 +81,7 @@ def build():
     files[SETUP + "scripts/starter.py"] = (HERE / "starter.py").read_bytes()
     files[SETUP + "references/toolkit.json"] = json.dumps(sources, ensure_ascii=False).encode()
     files[SETUP + "references/projects.json"] = check_output(["node", "plugin/catalog.mjs"], cwd=ROOT)
+    files.update(lockfiles(json.loads(files[SETUP + "references/projects.json"])))
     DIST.mkdir(exist_ok=True)
     with ZipFile(ARCHIVE, "w") as archive:
         for name, data in sorted(files.items()):

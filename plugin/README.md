@@ -12,9 +12,22 @@ In ChatGPT, open the private plugin page and select it in a chat. Use a session 
 
 In Codex, start a fresh session in the target project. Select `$nextjs-project-toolkit:setup-project` for the plugin or use the existing `$setup-project` shortcut. Other skills use the same namespace, for example `$nextjs-project-toolkit:pre-pr`. Use `codex plugin list -m project-toolkit-local --json` to inspect this machine’s installation.
 
+## Run the Turborepo example
+
+Ask the plugin to “Create a downloadable Next.js Turborepo named cedar-ready with Supabase, local shadcn components and Docker.” Extract the ZIP and run these commands in its root.
+
+```sh
+docker build -t cedar-ready .
+docker run --rm -p 127.0.0.1:8080:3000 cedar-ready
+```
+
+Open http://127.0.0.1:8080 and expand **Project checks**. The sample page works without a database. For local development, run `git init`, `pnpm install --frozen-lockfile` and `pnpm exec playwright install chromium`. With Docker running, use `pnpm db:up`, `pnpm db:migrate` and `pnpm db:seed`. Copy the local API URL and anonymous key from `pnpm exec supabase status` into `apps/web/.env.local` as `SUPABASE_URL` and `SUPABASE_ANON_KEY`. Keep credentials out of chat and version control.
+
+Local Supabase needs ports 55320–55322. If Docker reports a bind error, check `docker ps` for a conflicting stack and retry once the port is available. Run `pnpm verify`, `pnpm test:db`, `pnpm test:e2e` and `pnpm dev`. Stop this project's local stack with `pnpm db:down` when finished.
+
 ## Rebuild and verify
 
-Run these commands from the toolkit root with Node 24, Git, Python 3.9+ and PyYAML. The packaged exporter itself uses only the Python standard library.
+Run these commands from the toolkit root with Node 24, pnpm 12.29.0, Git, Python 3.9+ and PyYAML. The builder needs package registry access to refresh the lockfiles. The packaged exporter itself uses only the Python standard library.
 
 ```sh
 node --test tests/*.test.mjs
@@ -22,7 +35,7 @@ python3 plugin/build.py
 python3 plugin/check.py
 ```
 
-The builder reads the tracked CLI, tests, templates and skills. It makes a local ZIP in `dist/nextjs-project-toolkit.zip` and inspects its metadata, icons, contents and skill frontmatter. The catalog calls the original project planner for each supported combination. The check extracts the plugin and compares all 40 generated starters against the CLI file by file. It also checks eight default audits, traversal rejection and refusal to overwrite an existing ZIP.
+The builder reads the tracked CLI, tests, templates and skills. It makes a local ZIP in `dist/nextjs-project-toolkit.zip` and inspects its metadata, icons, contents and skill frontmatter. The catalog calls the original project planner for each supported combination. Each download adds a `pnpm-lock.yaml` for its layout and database. The check compares the other files in all 40 starters against the CLI byte for byte. It validates the eight lockfiles with pnpm in frozen, offline, lockfile-only mode and checks that every deployment target uses the matching lockfile. It also checks eight default audits, traversal rejection and refusal to overwrite an existing ZIP.
 
 ## Update the two installations
 

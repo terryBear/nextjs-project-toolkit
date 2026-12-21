@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "nextjs-project-toolkit",
-  "version": "1.0.0",
+  "version": "1.0.2",
   "description": "Create a Next.js starter, audit an existing app, or review changes from the first test through release.",
   "extensions": {
     "com.openai": {
