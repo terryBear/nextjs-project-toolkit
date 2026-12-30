@@ -8,7 +8,7 @@
       "interface": {
         "displayName": "Next.js Project Toolkit",
         "shortDescription": "Set up and review Next.js apps",
-        "longDescription": "Generate a standalone Next.js app or Turborepo with local packages. Choose PostgreSQL, Supabase, MongoDB or no database. Review existing projects, preserve their tools and prepare tests, browser evidence, CI and release notes.",
+        "longDescription": "Generate a standalone Next.js app or Turborepo with local packages and an optional Python backend. Choose PostgreSQL, Supabase, MongoDB or no database. Review existing projects, preserve their tools and prepare tests, browser evidence, CI and release notes.",
         "category": "Developer Tools",
         "capabilities": [],
         "defaultPrompt": [

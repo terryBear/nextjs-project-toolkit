@@ -24,7 +24,7 @@ CONTEXT = (
 
 
 def read_sources():
-    paths = ["agents", "bin", "src", "skills", "templates", "package.json", "tests"]
+    paths = ["bin", "src", "skills", "templates", "package.json", "Cargo.toml", "Cargo.lock", "tests"]
     names = check_output(["git", "ls-files", "-z", "--", *paths], cwd=ROOT).decode().split("\0")
     sources = {}
     for name in filter(None, names):
@@ -80,7 +80,11 @@ def build():
     files[SETUP + "SKILL.md"] = (HERE / "setup-project.md").read_bytes()
     files[SETUP + "scripts/starter.py"] = (HERE / "starter.py").read_bytes()
     files[SETUP + "references/toolkit.json"] = json.dumps(sources, ensure_ascii=False).encode()
-    files[SETUP + "references/projects.json"] = check_output(["node", "plugin/catalog.mjs"], cwd=ROOT)
+    for backend, filename in (("none", "projects.json"), ("python", "projects-python.json")):
+        with TemporaryDirectory(prefix="starter-preview-") as directory:
+            files[SETUP + "references/" + filename] = check_output(
+                [ROOT / "target/release/setup-project", "catalog", "--backend", backend], cwd=directory
+            )
     files.update(lockfiles(json.loads(files[SETUP + "references/projects.json"])))
     DIST.mkdir(exist_ok=True)
     with ZipFile(ARCHIVE, "w") as archive:
@@ -108,7 +112,7 @@ def build():
         for key in ("brandColor", "brandColorDark"):
             assert re.fullmatch("#[0-9A-Fa-f]{6}", ui[key])
         skills = [name for name in files if name.endswith("/SKILL.md")]
-        assert len(skills) == 16
+        assert len(skills) == 17
         for name in skills:
             text = archive.read(name).decode()
             front, content = text.removeprefix("---\n").split("\n---\n", 1)
@@ -116,9 +120,11 @@ def build():
             assert name == "skills/" + meta["name"] + "/SKILL.md"
             assert meta["description"].strip() and content.strip()
         data = json.loads(archive.read(SETUP + "references/projects.json"))
-        assert len(data["profiles"]) == 40
+        python = json.loads(archive.read(SETUP + "references/projects-python.json"))
+        assert len(data["profiles"]) == 40 and python["profiles"].keys() == data["profiles"].keys()
+        assert data["contents"] != python["contents"]
         assert json.loads(archive.read(SETUP + "references/toolkit.json")) == sources
-        print(f"Validated {len(skills)} skills and {len(data['profiles'])} starters in {ARCHIVE}")
+        print(f"Validated {len(skills)} skills and {2 * len(data['profiles'])} starters in {ARCHIVE}")
 
 
 if __name__ == "__main__":

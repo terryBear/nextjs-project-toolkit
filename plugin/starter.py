@@ -13,8 +13,9 @@ def digest(text):
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
-def project(name, layout, db, deploy):
-    data = json.loads((RESOURCES / "projects.json").read_text(encoding="utf-8"))
+def project(name, layout, db, deploy, backend="none"):
+    catalog = "projects-python.json" if backend == "python" else "projects.json"
+    data = json.loads((RESOURCES / catalog).read_text(encoding="utf-8"))
     profile = data["profiles"][f"{layout}/{db}/{deploy}"]
     files = {path: data["contents"][index] for path, index in profile.items()}
     lock = RESOURCES / "locks" / f"{layout}-{db}.yaml"
@@ -43,6 +44,7 @@ def main():
     parser.add_argument("--name", default="my-app")
     parser.add_argument("--layout", choices=["next", "turbo"])
     parser.add_argument("--db", choices=["none", "postgres", "supabase", "mongo"])
+    parser.add_argument("--backend", choices=["none", "python"], default="none")
     parser.add_argument("--deploy", choices=["none", "vercel", "docker", "railway", "cloud-run"], default="none")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--toolkit", action="store_true", help="Export the CLI and templates")
@@ -52,7 +54,7 @@ def main():
     if args.output.suffix.lower() != ".zip":
         parser.error("Use a new output file ending in .zip")
     if args.toolkit:
-        if args.layout or args.db or args.deploy != "none":
+        if args.layout or args.db or args.deploy != "none" or args.backend != "none":
             parser.error("Choose either a project or the toolkit.")
         name = "nextjs-project-toolkit"
         files = json.loads((RESOURCES / "toolkit.json").read_text(encoding="utf-8"))
@@ -60,7 +62,7 @@ def main():
         if not args.layout or not args.db:
             parser.error("Choose --layout and --db")
         name = args.name
-        files = project(name, args.layout, args.db, args.deploy)
+        files = project(name, args.layout, args.db, args.deploy, args.backend)
 
     for path in files:
         parts = PurePosixPath(path).parts

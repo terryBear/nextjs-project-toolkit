@@ -1,31 +1,14 @@
-// Build every supported starter from the same preview used by the CLI.
+// Legacy entry point. All profiles are planned by the native launcher.
+import { execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { inspect } from "../src/plan.mjs";
-import { project } from "../src/project.mjs";
+import { fileURLToPath } from "node:url";
 
 const dir = mkdtempSync(join(tmpdir(), "starter-preview-"));
-const profiles = {};
-const contents = new Map();
 try {
-  const ctx = inspect(dir);
-  for (const layout of ["next", "turbo"]) {
-    for (const db of ["none", "postgres", "supabase", "mongo"]) {
-      for (const deploy of ["none", "vercel", "docker", "railway", "cloud-run"]) {
-        const name = "preview-starter";
-        const { changes, skipped } = project(ctx, { name, layout, db, deploy });
-        if (skipped.length || ctx.conflicts.length) throw Error("Unexpected conflicts");
-        const profile = {};
-        for (const { file, content } of changes) {
-          if (!contents.has(content)) contents.set(content, contents.size);
-          profile[file] = contents.get(content);
-        }
-        profiles[[layout, db, deploy].join("/")] = profile;
-      }
-    }
-  }
-  process.stdout.write(JSON.stringify({ profiles, contents: [...contents.keys()] }));
+  const bin = fileURLToPath(new URL("../target/release/setup-project", import.meta.url));
+  execFileSync(bin, ["catalog", ...process.argv.slice(2)], { cwd: dir, stdio: "inherit" });
 } finally {
   rmSync(dir, { recursive: true });
 }

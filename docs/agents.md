@@ -4,10 +4,12 @@ All entry points run the same local executable. Global installation creates the 
 
 | Link under your home directory | Source in this repository |
 | --- | --- |
-| `.local/bin/setup-project` | `bin/setup-project.mjs` |
+| `.local/bin/setup-project` | `target/release/setup-project` when installed from the release build |
 | `.agents/skills/setup-project` | `skills/setup-project` |
 | `.codex/skills/setup-project` | `skills/setup-project` |
 | `.claude/skills/setup-project` | `skills/setup-project` |
+
+Build with `cargo build --release --locked` at the toolkit root and preview `./target/release/setup-project install`. The installer links the running binary. An existing link to this checkout’s `bin/setup-project.mjs` still works through Node after the release build. The installer recognizes that link and leaves it in place. To switch to direct native startup, verify and unlink just that launcher link, then preview and apply installation again.
 
 The dedicated Codex link keeps the setup skill discoverable even when a large shared skill directory is truncated. All skill links point to the same source. Open the intended folder in a fresh session. Use the skill picker or the prompts below. If the client does not expose a skill menu or ignores linked skills, ask it to run `~/.local/bin/setup-project audit` and follow `~/.agents/skills/setup-project/SKILL.md`. The installer leaves personal MCP configuration, command permissions, key bindings and editor settings intact.
 
@@ -23,13 +25,13 @@ The CLI checks client executables and link destinations. It cannot infer which s
 
 ## One source per skill
 
-Edit the [source skills](../skills). The global setup skill stays linked. Projects receive independent copies of the other skills under the shared and Claude directories so that teammates can use them without the launcher. To propagate reviewed changes, run `setup-project update` in each project. Preserve any local edits flagged in the preview.
+Edit the [source skills](../skills). The global setup skill stays linked. Projects receive independent copies of the selected skills under the shared and Claude directories so that teammates can use them without the launcher. To propagate reviewed changes, run `setup-project update` in each project. Preserve any local edits flagged in the preview.
 
 | When | Skills |
 | --- | --- |
 | Start work or reproduce a defect | ways-of-working, tdd |
 | Build UI or review a design | frontend, ui-ux-accessibility |
-| Change a server boundary or storage | backend, database |
+| Change a server boundary or storage | backend, database, python-backend for `--backend python` |
 | Verify a change | jest, playwright, capture-evidence |
 | Prepare a PR | review-changes, pre-pr, security-scan |
 | Maintain delivery and releases | ci-cd, changeset, release |
@@ -45,4 +47,4 @@ Run `setup-project doctor` from the managed project. It checks the local links, 
 
 ## Updating and removal
 
-Review changes in this local checkout before using them. The symlinks immediately follow changes to the launcher and setup skill. Existing project files change only after applying an update. Keep the checkout in place. To move it, inspect and unlink only the four links owned by this installation, then run the installer from the new location. No plugin marketplace, user token or hosted registry is required to distribute the checkout privately.
+Review changes in this local checkout before using them. Rebuild the release binary after changing the checkout, including after moving it. The binary locates the template and skill directories from its build path. The setup skill link follows source edits immediately. Existing project files change only after applying an update. Keep the checkout in place. To move it, inspect and unlink only the four links owned by this installation, then run the installer from the new location. No plugin marketplace, user token or hosted registry is required to distribute the checkout privately.

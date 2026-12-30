@@ -19,8 +19,10 @@ def check(tmp):
     with ZipFile(kit) as cli:
         assert cli.getinfo("nextjs-project-toolkit/bin/setup-project.mjs").external_attr >> 16 == 0o100755
         cli.extractall(tmp)
-    portable = tmp / "nextjs-project-toolkit/bin/setup-project.mjs"
-    original = ROOT / "bin/setup-project.mjs"
+    checkout = tmp / "nextjs-project-toolkit"
+    check_output(["cargo", "build", "--locked", "--release", "--offline"], cwd=checkout)
+    portable = checkout / "target/release/setup-project"
+    original = ROOT / "target/release/setup-project"
     blocked = tmp / "existing.zip"
     blocked.write_bytes(b"existing contents")
     args = ["--layout", "next", "--db", "none"]
@@ -29,17 +31,17 @@ def check(tmp):
     assert blocked.read_bytes() == b"existing contents" and not (tmp / "unsafe.zip").exists()
     locks = {}
     count = 0
-    for layout, db, deploy in product(
+    for layout, db, deploy, backend in product(
         ["next", "turbo"], ["none", "postgres", "mongo", "supabase"],
-        ["none", "vercel", "docker", "railway", "cloud-run"],
+        ["none", "vercel", "docker", "railway", "cloud-run"], ["none", "python"],
     ):
-        name = f"garden-{layout}-{db}-{deploy}"
-        args = ["--layout", layout, "--db", db, "--deploy", deploy, "--name", name]
+        name = f"garden-{layout}-{db}-{deploy}-{backend}"
+        args = ["--layout", layout, "--db", db, "--deploy", deploy, "--name", name, "--backend", backend]
         folder = tmp / name
         folder.mkdir()
         out = tmp / (name + ".zip")
         check_output([*exporter, *args, "--output", out])
-        check_output(["node", original, *args, "--no-install", "--apply"], cwd=folder)
+        check_output([original, *args, "--no-install", "--apply"], cwd=folder)
         expected = {
             path.relative_to(tmp).as_posix(): path.read_bytes()
             for path in folder.rglob("*")
@@ -57,13 +59,17 @@ def check(tmp):
             if deploy == "none":
                 project.extractall(tmp / "download")
                 checkout = tmp / "download" / name
-                check_output(["pnpm", "install", "--frozen-lockfile", "--ignore-scripts",
-                              "--lockfile-only", "--offline"], cwd=checkout)
-                result = check_output(["node", portable, "audit"], cwd=checkout)
+                if backend == "none":
+                    check_output(["pnpm", "install", "--frozen-lockfile", "--ignore-scripts",
+                                  "--lockfile-only", "--offline"], cwd=checkout)
+                else:
+                    check_output([sys.executable, "-B", "-m", "unittest", "discover",
+                                  "-s", "services/backend"], cwd=checkout)
+                result = check_output([portable, "audit"], cwd=checkout)
                 assert b"No changes" in result, name
         count += 1
     assert len(locks) == 8
-    print(f"{count} starters match the CLI plus a frozen lockfile. All eight default audits are clean.")
+    print(f"{count} starters match the CLI plus a frozen lockfile. All 16 default audits are clean.")
 
 
 if __name__ == "__main__":

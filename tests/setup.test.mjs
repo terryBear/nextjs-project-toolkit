@@ -260,3 +260,90 @@ test("an explicit choice needed to skip installation cannot be silently dropped"
   assert.notEqual(hash, current);
   assert.notEqual(run(...choice, ...apply, "--expect", current).status, 0);
 });
+
+test("Python is opt-in and shares each layout's selected database", (t) => {
+  const drivers = { none: "", postgres: "psycopg", mongo: "pymongo", supabase: "supabase" };
+  for (const layout of ["next", "turbo"]) {
+    for (const [db, driver] of Object.entries(drivers)) {
+      const { root, read, ok } = sandbox(t);
+      const opts = ["--layout", layout, "--db", db, "--backend", "python", "--no-install"];
+      const preview = ok(...opts);
+      assert.match(preview, /--backend python --no-install --apply --expect/);
+      assert.deepEqual(readdirSync(root), []);
+      const token = preview.match(/Preview ([a-f0-9]{64})/)[1];
+      ok(...opts, "--apply", "--expect", token);
+      const state = JSON.parse(read(".project-toolkit.json"));
+      assert.equal(state.backend, "python");
+      assert.equal(state.db, db);
+      const { scripts } = JSON.parse(read("package.json"));
+      assert.match(scripts.verify, / test:backend /);
+      assert.equal(!!scripts["test:db"], !!driver);
+      for (const client of [".agents", ".claude"]) {
+        for (const skill of ["backend", "database", "python-backend"])
+          assert.ok(read(client + "/skills/" + skill + "/SKILL.md").includes("name: " + skill));
+      }
+      assert.match(read(".gitignore"), /\.venv\//);
+      assert.equal(existsSync(root + "/services/backend/database.py"), !!driver);
+      const check = spawnSync("python3", ["-B", "-c",
+        'import tomllib,sys; p=tomllib.load(open("services/backend/pyproject.toml","rb")); ' +
+        'deps=p["project"]["dependencies"]; assert len(deps)==bool(sys.argv[1]); ' +
+        'assert not deps or deps[0].startswith(sys.argv[1])', driver],
+        { cwd: root, encoding: "utf8" });
+      assert.equal(check.status, 0, check.stderr);
+      const [cmd, ...args] = scripts["test:backend"].split(" ");
+      const tests = spawnSync(cmd, args, { cwd: root, encoding: "utf8" });
+      assert.equal(tests.status, 0, tests.stderr);
+      assert.match(tests.stderr, driver ? /Ran 4 tests/ : /Ran 2 tests/);
+      assert.match(ok("audit"), /No changes/);
+    }
+  }
+});
+
+test("backend updates preserve edits and reject conflicting choices and stale previews", (t) => {
+  const { root, read, run, ok } = sandbox(t);
+  const hash = ok(...choice, "--no-install").match(/Preview ([a-f0-9]{64})/)[1];
+  assert.notEqual(run(...choice, ...apply, "--backend", "python", "--expect", hash).status, 0);
+  assert.notEqual(run(...choice, ...apply, "--backend", "unknown").status, 0);
+  ok(...choice, ...apply);
+  assert.equal(existsSync(root + "/services"), false);
+  assert.equal(existsSync(root + "/.agents/skills/python-backend"), false);
+  ok("update", "--backend", "python", ...apply);
+  writeFileSync(root + "/services/backend/notes.py", "# custom\n");
+  ok("update", "--db", "mongo", ...apply);
+  assert.match(read("services/backend/database.py"), /MONGODB_URI/);
+  assert.match(ok("update", ...apply), /Preserve services\/backend\/notes.py[\s\S]*No changes/);
+  assert.equal(read("services/backend/notes.py"), "# custom\n");
+  assert.notEqual(run("update", "--backend", "none", ...apply).status, 0);
+  assert.notEqual(run("update", "--db", "postgres", ...apply).status, 0);
+});
+
+test("an existing Python service is left alone", (t) => {
+  const { root, read, run, ok } = sandbox(t);
+  writeFileSync(root + "/package.json", JSON.stringify({ dependencies: { next: "16" } }));
+  mkdirSync(root + "/services/backend", { recursive: true });
+  writeFileSync(root + "/services/backend/pyproject.toml", "# custom");
+  assert.notEqual(run("--backend", "python", ...apply).status, 0);
+  assert.equal(existsSync(root + "/.project-toolkit.json"), false);
+  ok(...apply);
+  assert.equal(read("services/backend/pyproject.toml"), "# custom");
+  assert.equal(existsSync(root + "/services/backend/notes.py"), false);
+});
+
+test("doctor recognizes the former launcher link and reports Python edits without executing project code", (t) => {
+  const { root, home, ok } = sandbox(t);
+  mkdirSync(home + "/.local/bin", { recursive: true });
+  symlinkSync(bin, home + "/.local/bin/setup-project");
+  assert.match(ok("install", "--apply"), /ready .local\/bin\/setup-project/);
+  ok(...choice, "--backend", "python", ...apply);
+  writeFileSync(root + "/services/backend/notes.py", "# local changes\n");
+  const doctor = spawnSync(process.execPath, [bin, "doctor"], {
+    cwd: root,
+    env: { ...process.env, HOME: home, PATH: "" },
+    encoding: "utf8",
+  });
+  assert.equal(doctor.status, 1);
+  assert.match(doctor.stdout, /OK .local\/bin\/setup-project/);
+  assert.match(doctor.stdout, /MISSING python3/);
+  assert.match(doctor.stdout, /Local edit services\/backend\/notes.py/);
+  assert.match(ok("audit"), /Preserve services\/backend\/notes.py/);
+});

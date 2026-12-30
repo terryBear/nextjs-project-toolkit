@@ -1,0 +1,11 @@
+[package]
+name = "setup-project"
+version = "1.0.2"
+edition = "2024"
+rust-version = "1.88"
+publish = false
+
+[dependencies]
+regex = "1"
+serde_json = { version = "1", features = ["preserve_order"] }
+sha2 = "0.10"

@@ -1,16 +1,20 @@
 # Next.js Project Toolkit plugin
 
-Use the private plugin in ChatGPT or the installed `nextjs-project-toolkit` plugin in Codex. Both have the 16 skills from this repository. The portable setup skill adds an offline project exporter. It does not need a hosted server, a GitHub connection or credentials.
+Use the private plugin in ChatGPT or the installed `nextjs-project-toolkit` plugin in Codex. Both have the 17 skills from this repository. The portable setup skill adds an offline project exporter. It does not need a hosted server, a GitHub connection or credentials.
 
 ## Try it
 
-- **New project** — “Make a downloadable Next.js Turborepo named garden, using Postgres and Docker.”
+- **New project** — “Make a downloadable Next.js Turborepo named garden, using Postgres, a Python backend and Docker.”
 - **Adoption** — “Audit this project, keep its package manager and existing tests, then preview compatible additions.”
 - **Review** — “Review this patch for accessibility, authorization and regression risks. Draft the PR and release entry.”
 
 In ChatGPT, open the private plugin page and select it in a chat. Use a session that supports running Python and returning files for downloadable projects. The exporter builds a ZIP from the packaged catalog. With no file tools, the skills work from supplied context and can suggest commands and patches. Local files, hooks and Docker on a developer’s computer require a separate environment with access to those resources.
 
 In Codex, start a fresh session in the target project. Select `$nextjs-project-toolkit:setup-project` for the plugin or use the existing `$setup-project` shortcut. Other skills use the same namespace, for example `$nextjs-project-toolkit:pre-pr`. Use `codex plugin list -m project-toolkit-local --json` to inspect this machine’s installation.
+
+The downloadable starter supports `--backend python` alongside every layout, database and hosting combination. The default omits Python. Python 3.11+ runs the generated service tests. The web app and Python share the selected provider and existing migration commands. The exporter uses a separate catalog for the Python files and keeps the same eight Node lockfiles.
+
+The `--toolkit` ZIP contains the Rust source, Cargo manifest and lockfile, Node compatibility entry point, tests and templates. Build it at its extracted root with `cargo build --release --locked` before using the CLI. Use `--offline` when the Cargo cache is populated. The starter ZIPs themselves need no Rust toolchain.
 
 ## Run the Turborepo example
 
@@ -27,15 +31,16 @@ Local Supabase needs ports 55320–55322. If Docker reports a bind error, check 
 
 ## Rebuild and verify
 
-Run these commands from the toolkit root with Node 24, pnpm 12.29.0, Git, Python 3.9+ and PyYAML. The builder needs package registry access to refresh the lockfiles. The packaged exporter itself uses only the Python standard library.
+Run these commands from the toolkit root with Rust 1.88+, Node 24, pnpm 12.29.0, Git, Python 3.11+ and PyYAML. The builder needs package registry access to refresh the lockfiles. The packaged exporter itself uses only the Python standard library.
 
 ```sh
-node --test tests/*.test.mjs
+cargo build --release --locked
+npm test
 python3 plugin/build.py
 python3 plugin/check.py
 ```
 
-The builder reads the tracked CLI, tests, templates and skills. It makes a local ZIP in `dist/nextjs-project-toolkit.zip` and inspects its metadata, icons, contents and skill frontmatter. The catalog calls the original project planner for each supported combination. Each download adds a `pnpm-lock.yaml` for its layout and database. The check compares the other files in all 40 starters against the CLI byte for byte. It validates the eight lockfiles with pnpm in frozen, offline, lockfile-only mode and checks that every deployment target uses the matching lockfile. It also checks eight default audits, traversal rejection and refusal to overwrite an existing ZIP.
+Build from a reviewed checkout with the Rust sources, Cargo files, tests, templates and skills tracked by Git. The builder reads those files and invokes the release binary. It makes a local ZIP in `dist/nextjs-project-toolkit.zip` and inspects its metadata, icons, contents and skill frontmatter. Both catalogs use the same Rust planner as the CLI. Each download adds a `pnpm-lock.yaml` for its layout and database. The check compares the other files in all 80 starters against the CLI byte for byte. It validates the eight lockfiles with pnpm in frozen, offline, lockfile-only mode and checks that every deployment target uses the matching lockfile. It also builds the exported CLI offline, runs the eight Python test suites and 16 default audits, and checks traversal rejection and refusal to overwrite an existing ZIP.
 
 ## Update the two installations
 
